@@ -34,6 +34,7 @@ services:
     environment:
       DEBUG: ${DEBUG:-1}
       SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
       DB_ENGINE: django.db.backends.mysql
       DB_NAME: ${MYSQL_DATABASE:-django}
       DB_USER: ${MYSQL_USER:-django}
@@ -46,7 +47,7 @@ services:
       DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL:-admin@example.com}
       DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD:-admin}
     ports:
-      - "8000:80"
+      - "80:8000"
     volumes:
       - .:/app
     depends_on:
