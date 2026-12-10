@@ -35,13 +35,51 @@ ALLOWED_HOSTS = [
 # --- Applications -----------------------------------------------------------
 
 INSTALLED_APPS = [
+    # django CMS admin styling (must come before django.contrib.admin)
+    "djangocms_simple_admin_style",
+
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.sites",  # required by django CMS
+
+    # Custom user model app must be registered before django CMS
     "users",
+
+    # django CMS core
+    "cms",
+    "menus",
+    "djangocms_text",
+    "djangocms_link",
+    "djangocms_alias",
+    "djangocms_versioning",
+    "parler",
+    "sekizai",
+    "treebeard",
+
+    "filer",
+    "easy_thumbnails",
+    "djangocms_frontend",
+    "djangocms_frontend.contrib.accordion",
+    "djangocms_frontend.contrib.alert",
+    "djangocms_frontend.contrib.badge",
+    "djangocms_frontend.contrib.card",
+    "djangocms_frontend.contrib.carousel",
+    "djangocms_frontend.contrib.collapse",
+    "djangocms_frontend.contrib.content",
+    "djangocms_frontend.contrib.grid",
+    "djangocms_frontend.contrib.icon",
+    "djangocms_frontend.contrib.image",
+    "djangocms_frontend.contrib.jumbotron",
+    "djangocms_frontend.contrib.link",
+    "djangocms_frontend.contrib.listgroup",
+    "djangocms_frontend.contrib.media",
+    "djangocms_frontend.contrib.navigation",
+    "djangocms_frontend.contrib.tabs",
+    "djangocms_frontend.contrib.utilities",
 ]
 
 MIDDLEWARE = [
@@ -52,6 +90,12 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "cms.middleware.user.CurrentUserMiddleware",
+    "cms.middleware.page.CurrentPageMiddleware",
+    "cms.middleware.toolbar.ToolbarMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
+    "cms.middleware.language.LanguageCookieMiddleware",
+    "cms.middleware.utils.ApphookReloadMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -59,13 +103,17 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [BASE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
+                "django.template.context_processors.debug",
                 "django.template.context_processors.request",
+                "django.template.context_processors.i18n",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "sekizai.context_processors.sekizai",
+                "cms.context_processors.cms_settings",
             ],
         },
     },
@@ -104,6 +152,9 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "webmaster@localhost")
 
 AUTH_USER_MODEL = "users.User"
 
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/"
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -114,14 +165,42 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # --- Internationalization ---------------------------------------------------
 
-LANGUAGE_CODE = "en-us"
+LANGUAGE_CODE = "en"
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
 
+# django CMS languages (site framework also required, see SITE_ID below)
+LANGUAGES = [
+    ("en", "English"),
+]
 
-# --- Static files -----------------------------------------------------------
+
+# --- django CMS -------------------------------------------------------------
+
+SITE_ID = 1
+X_FRAME_OPTIONS = "SAMEORIGIN"
+
+CMS_TEMPLATES = [
+    ("cms-base.html", "Default"),
+]
+
+CMS_PERMISSION = True
+
+# Thumbnails for django-filer / easy-thumbnails
+THUMBNAIL_PROCESSORS = (
+    "easy_thumbnails.processors.colorspace",
+    "easy_thumbnails.processors.autocrop",
+    "filer.thumbnail_processors.scale_and_crop_with_subject_location",
+    "easy_thumbnails.processors.filters",
+)
+
+
+# --- Static & media files ---------------------------------------------------
 
 STATIC_URL = "static/"
+
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

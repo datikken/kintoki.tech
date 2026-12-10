@@ -1,3 +1,14 @@
-Django>=5.1,<6.0
+Django>=5.2,<6.0
 mysqlclient>=2.2,<3.0
 python-dotenv>=1.0,<2.0
+
+# django CMS
+django-cms>=5.1,<5.2
+djangocms-text>=1.1
+djangocms-frontend>=2.5
+django-filer>=3.6
+djangocms-versioning>=2.8
+djangocms-alias>=3.2
+djangocms-simple-admin-style>=5.2,<6
+django-parler>=2.4
+django-treebeard>=4.3,<5

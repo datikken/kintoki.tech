@@ -30,6 +30,7 @@ services:
     command: >
       sh -c "python manage.py migrate &&
              python manage.py create_superuser_if_missing &&
+             python manage.py create_home_page_if_missing &&
              python manage.py runserver 0.0.0.0:8000"
     environment:
       DEBUG: ${DEBUG:-1}
