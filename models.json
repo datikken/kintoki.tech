@@ -1,0 +1,18 @@
+{
+  "providers": {
+    "deepseek": {
+      "baseUrl": "https://api.deepseek.com",
+      "api": "openai-completions",
+      "apiKey": "sk-36982bdd297c475ab357434c5e401bc6",
+      "models": [
+        {
+          "id": "deepseek-chat",
+          "name": "DeepSeek Chat",
+          "contextWindow": 64000,
+          "maxTokens": 8192,
+          "input": ["text"]
+        }
+      ]
+    }
+  }
+}
