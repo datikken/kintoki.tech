@@ -1,0 +1,30 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<h1>System Files — {{ rel_path|default:"/" }}</h1>
+{% if parent != None %}
+  <a href="{% url 'file_editor:browser' parent %}">⬆ Up</a>
+{% endif %}
+<table>
+  <thead><tr><th>Name</th><th>Type</th><th>Size</th><th></th></tr></thead>
+  <tbody>
+  {% for e in entries %}
+    <tr>
+      <td>
+        {% if e.is_dir %}
+          <a href="{% url 'file_editor:browser' e.rel %}">{{ e.name }}/</a>
+        {% else %}
+          {{ e.name }}
+        {% endif %}
+      </td>
+      <td>{% if e.is_dir %}dir{% else %}file{% endif %}</td>
+      <td>{{ e.size|default:"—" }}</td>
+      <td>
+        {% if not e.is_dir %}
+          <a href="{% url 'file_editor:edit' e.rel %}">Edit</a>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

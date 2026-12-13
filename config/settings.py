@@ -31,6 +31,9 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+FILE_EDITOR_ROOT = "/"
+FILE_EDITOR_ALLOWED_EXTENSIONS = [".conf", ".ini"]
+FILE_EDITOR_MAX_SIZE = 1_000_000
 
 # --- Applications -----------------------------------------------------------
 
@@ -80,6 +83,7 @@ INSTALLED_APPS = [
     "djangocms_frontend.contrib.navigation",
     "djangocms_frontend.contrib.tabs",
     "djangocms_frontend.contrib.utilities",
+    "file_editor",
 ]
 
 MIDDLEWARE = [

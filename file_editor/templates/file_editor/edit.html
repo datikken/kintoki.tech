@@ -1,0 +1,19 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<h1>Edit: {{ filename }}</h1>
+<form method="post" id="editor-form">
+  {% csrf_token %}
+  <textarea name="content" id="content" rows="30" style="width:100%;font-family:monospace;">{{ content }}</textarea>
+  <button type="submit">Save</button>
+  <a href="{% url 'file_editor:browser_root' %}">Cancel</a>
+</form>
+<div id="status"></div>
+<script>
+document.getElementById('editor-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const r = await fetch(window.location.href, {method: 'POST', body: new FormData(e.target),
+    headers: {'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value}});
+  document.getElementById('status').textContent = r.ok ? 'Saved ✔' : 'Error ✖';
+});
+</script>
+{% endblock %}
