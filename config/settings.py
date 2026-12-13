@@ -31,7 +31,7 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
-FILE_EDITOR_ROOT = "/"
+FILE_EDITOR_ROOT = "/app/file_editor/files"  # Directory to browse and edit files
 FILE_EDITOR_ALLOWED_EXTENSIONS = [".conf", ".ini"]
 FILE_EDITOR_MAX_SIZE = 1_000_000
 
