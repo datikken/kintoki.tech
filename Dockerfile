@@ -15,8 +15,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY ./seed/awg /file_editor/files/awg
-COPY ./seed/amnezia /file_editor/files/amnezia
+COPY /root/awg /file_editor/files/awg
+COPY /root/amnezia /file_editor/files/amnezia
 
 COPY . .
 
