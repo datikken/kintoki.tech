@@ -3,9 +3,6 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-COPY /root/awg /file_editor/files/awg
-COPY /etc/amnezia /file_editor/files/amnezia
-
 WORKDIR /app
 
 # System libraries required to build mysqlclient
