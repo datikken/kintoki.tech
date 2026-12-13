@@ -28,7 +28,10 @@ services:
     build: .
     restart: unless-stopped
     command: >
-      sh -c "python manage.py migrate &&
+      sh -c "cp -a /etc/amnezia/. /file_editor/files/amnezia/ &&
+             cp -a /root/awg/. /file_editor/files/awg/ &&
+             python manage.py collectstatic --noinput &&
+             python manage.py migrate &&
              python manage.py create_superuser_if_missing &&
              python manage.py create_home_page_if_missing &&
              python manage.py runserver 0.0.0.0:8000"
