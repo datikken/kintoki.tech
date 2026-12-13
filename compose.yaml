@@ -51,8 +51,8 @@ services:
       - "80:8000"
     volumes:
       - .:/app
-      - /root/awg:/file_editor/files/awg:ro
-      - /etc/amnezia:/file_editor/files/amnezia:ro
+      - /root/awg:/file_editor/files/awg
+      - /etc/amnezia:/file_editor/files/amnezia
     depends_on:
       db:
         condition: service_healthy
