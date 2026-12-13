@@ -28,8 +28,8 @@ services:
     build: .
     restart: unless-stopped
     command: >
-      sh -c "cp -a /etc/amnezia/. /file_editor/files/amnezia/ &&
-             cp -a /root/awg/. /file_editor/files/awg/ &&
+      sh -c "cp /etc/amnezia /file_editor/files/amnezia &&
+             cp /root/awg /file_editor/files/awg &&
              python manage.py collectstatic --noinput &&
              python manage.py migrate &&
              python manage.py create_superuser_if_missing &&
