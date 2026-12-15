@@ -1,30 +1,249 @@
 {% extends "admin/base_site.html" %}
+{% load static %}
+
 {% block content %}
-<h1>System Files — {{ rel_path|default:"/" }}</h1>
-{% if parent != None %}
-  <a href="{% url 'file_editor:browser' parent %}">⬆ Up</a>
-{% endif %}
-<table>
-  <thead><tr><th>Name</th><th>Type</th><th>Size</th><th></th></tr></thead>
-  <tbody>
-  {% for e in entries %}
-    <tr>
-      <td>
-        {% if e.is_dir %}
-          <a href="{% url 'file_editor:browser' e.rel %}">{{ e.name }}/</a>
-        {% else %}
-          {{ e.name }}
-        {% endif %}
-      </td>
-      <td>{% if e.is_dir %}dir{% else %}file{% endif %}</td>
-      <td>{{ e.size|default:"—" }}</td>
-      <td>
-        {% if not e.is_dir %}
-          <a href="{% url 'file_editor:edit' e.rel %}">Edit</a>
-        {% endif %}
-      </td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#8B5CF6',
+                        secondary: '#1F1F3D',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-black">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Header Section -->
+        <div class="mb-8">
+            <div class="flex flex-col gap-4">
+                <!-- Title Row -->
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <h1 class="text-3xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">System Files</h1>
+                    </div>
+                    {% if rel_path %}
+                        <a href="{% url 'file_editor:browser' rel_path %}" class="inline-flex items-center px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition duration-200 shadow-lg shadow-purple-600/50 w-fit">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                            Refresh
+                        </a>
+                    {% endif %}
+                </div>
+
+                <!-- Breadcrumb Navigation -->
+                <div class="flex items-center gap-2 flex-wrap bg-gradient-to-r from-gray-900/50 to-gray-800/50 p-4 rounded-lg border border-purple-900/50 hover:border-purple-700/50 transition duration-200">
+                    <a href="{% url 'file_editor:browser_root' %}" class="inline-flex items-center gap-2 text-cyan-400 hover:text-cyan-300 font-medium transition duration-200">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path>
+                        </svg>
+                        Root
+                    </a>
+                    
+                    {% for breadcrumb in breadcrumbs %}
+                        <span class="text-purple-400">/</span>
+                        <a href="{% url 'file_editor:browser' breadcrumb.path %}" class="text-cyan-400 hover:text-cyan-300 font-medium transition duration-200">
+                            {{ breadcrumb.name }}
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons Section -->
+        <div class="bg-gradient-to-br from-gray-900 to-gray-800 rounded-lg shadow-xl shadow-purple-900/50 p-6 mb-8 border border-purple-900">
+            <h2 class="text-lg font-semibold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 mb-4">✨ Create New</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {% if rel_path %}
+                    <form method="POST" action="{% url 'file_editor:create_file' rel_path %}" class="flex flex-col sm:flex-row gap-2">
+                        {% csrf_token %}
+                        <input type="text" name="filename" placeholder="Enter filename..." 
+                            class="flex-1 px-4 py-2 border border-purple-700 bg-gray-800 text-white placeholder-gray-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            required>
+                        <button type="submit" class="px-6 py-2 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-medium rounded-lg transition duration-200 whitespace-nowrap shadow-lg shadow-purple-600/50">
+                            ➕ Create File
+                        </button>
+                    </form>
+                    <form method="POST" action="{% url 'file_editor:create_folder' rel_path %}" class="flex flex-col sm:flex-row gap-2">
+                        {% csrf_token %}
+                        <input type="text" name="foldername" placeholder="Enter folder name..." 
+                            class="flex-1 px-4 py-2 border border-purple-700 bg-gray-800 text-white placeholder-gray-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            required>
+                        <button type="submit" class="px-6 py-2 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-medium rounded-lg transition duration-200 whitespace-nowrap shadow-lg shadow-indigo-600/50">
+                            📁 Create Folder
+                        </button>
+                    </form>
+                {% else %}
+                    <form method="POST" action="{% url 'file_editor:create_file_root' %}" class="flex flex-col sm:flex-row gap-2">
+                        {% csrf_token %}
+                        <input type="text" name="filename" placeholder="Enter filename..." 
+                            class="flex-1 px-4 py-2 border border-purple-700 bg-gray-800 text-white placeholder-gray-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            required>
+                        <button type="submit" class="px-6 py-2 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-medium rounded-lg transition duration-200 whitespace-nowrap shadow-lg shadow-purple-600/50">
+                            ➕ Create File
+                        </button>
+                    </form>
+                    <form method="POST" action="{% url 'file_editor:create_folder_root' %}" class="flex flex-col sm:flex-row gap-2">
+                        {% csrf_token %}
+                        <input type="text" name="foldername" placeholder="Enter folder name..." 
+                            class="flex-1 px-4 py-2 border border-purple-700 bg-gray-800 text-white placeholder-gray-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            required>
+                        <button type="submit" class="px-6 py-2 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-medium rounded-lg transition duration-200 whitespace-nowrap shadow-lg shadow-indigo-600/50">
+                            📁 Create Folder
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Files Table Section -->
+        <div class="bg-gradient-to-br from-gray-900 to-gray-800 rounded-lg shadow-xl shadow-purple-900/50 overflow-hidden border border-purple-900">
+            {% if entries %}
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="bg-gradient-to-r from-purple-900/80 to-indigo-900/80 border-b border-purple-700">
+                                <th class="px-4 sm:px-6 py-3 text-left text-sm font-semibold text-purple-300">Name</th>
+                                <th class="px-4 sm:px-6 py-3 text-left text-sm font-semibold text-purple-300">Type</th>
+                                <th class="px-4 sm:px-6 py-3 text-left text-sm font-semibold text-purple-300">Size</th>
+                                <th class="px-4 sm:px-6 py-3 text-left text-sm font-semibold text-purple-300">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-purple-800/50">
+                            {% for e in entries %}
+                                <tr class="hover:bg-gray-800/50 transition duration-150" data-path="{{ e.rel }}">
+                                    <td class="px-4 sm:px-6 py-4">
+                                        <div class="flex items-center gap-2">
+                                            {% if e.is_dir %}
+                                                <span class="text-xl">📂</span>
+                                                <a href="{% url 'file_editor:browser' e.rel %}" class="text-purple-400 hover:text-purple-300 font-medium">{{ e.name }}/</a>
+                                            {% else %}
+                                                <span class="text-xl">📄</span>
+                                                <span class="text-gray-200">{{ e.name }}</span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td class="px-4 sm:px-6 py-4">
+                                        <span class="inline-block px-3 py-1 rounded-full text-xs font-medium {% if e.is_dir %}bg-purple-900/50 text-purple-300 border border-purple-700{% else %}bg-indigo-900/50 text-indigo-300 border border-indigo-700{% endif %}">
+                                            {% if e.is_dir %}Folder{% else %}File{% endif %}
+                                        </span>
+                                    </td>
+                                    <td class="px-4 sm:px-6 py-4 text-sm text-cyan-300 font-medium">
+                                        {% if e.size %}
+                                            {% if e.size < 1024 %}{{ e.size }} B
+                                            {% elif e.size < 1048576 %}{{ e.size|divisibleby:1024|yesno:"KB,B" }}
+                                            {% else %}{{ e.size|divisibleby:1048576|yesno:"MB,B" }}
+                                            {% endif %}
+                                        {% else %}—{% endif %}
+                                    </td>
+                                    <td class="px-4 sm:px-6 py-4">
+                                        <div class="flex flex-wrap gap-2">
+                                            {% if not e.is_dir %}
+                                                <a href="{% url 'file_editor:edit' e.rel %}" class="inline-flex items-center px-3 py-1 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white text-xs font-medium rounded transition duration-200 shadow-lg shadow-purple-600/30">
+                                                    ✏️ Edit
+                                                </a>
+                                            {% endif %}
+                                            <button type="button" onclick="showRenameModal('{{ e.rel }}', '{{ e.name }}')" class="inline-flex items-center px-3 py-1 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white text-xs font-medium rounded transition duration-200 shadow-lg shadow-indigo-600/30">
+                                                ♻️ Rename
+                                            </button>
+                                            <form method="POST" class="inline deleteForm" onsubmit="return confirm('Are you sure you want to delete {{ e.name }}?');">
+                                                {% csrf_token %}
+                                                <button type="submit" class="inline-flex items-center px-3 py-1 bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white text-xs font-medium rounded transition duration-200 shadow-lg shadow-rose-600/30">
+                                                    🗑️ Delete
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="p-8 text-center">
+                    <svg class="w-16 h-16 mx-auto text-cyan-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <p class="text-cyan-200 text-lg font-medium">No files or folders yet</p>
+                    <p class="text-gray-500 text-sm mt-2">Create one to get started!</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Rename Modal -->
+    <div id="renameModal" class="hidden fixed inset-0 bg-black bg-opacity-80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-gradient-to-br from-gray-900 to-gray-800 rounded-lg shadow-2xl shadow-purple-900/80 p-6 w-full max-w-md border border-purple-900">
+            <h3 class="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 mb-4">Rename File/Folder</h3>
+            <form id="renameForm" method="POST" class="space-y-4">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-sm font-medium text-purple-300 mb-2">Current Name</label>
+                    <div id="currentName" class="px-4 py-2 bg-gray-800 border border-purple-700 text-cyan-200 rounded-lg font-medium"></div>
+                </div>
+                <div>
+                    <label for="newName" class="block text-sm font-medium text-purple-300 mb-2">New Name</label>
+                    <input type="text" id="newName" name="new_name" required
+                        class="w-full px-4 py-2 border border-purple-700 bg-gray-800 text-white placeholder-gray-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                </div>
+                <div class="flex gap-3 justify-end">
+                    <button type="button" onclick="closeRenameModal()" class="px-4 py-2 text-cyan-300 bg-gray-800 hover:bg-gray-700 border border-cyan-700 font-medium rounded-lg transition duration-200">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-medium rounded-lg transition duration-200 shadow-lg shadow-purple-600/50">
+                        Rename
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Get the base URL for rename endpoint
+        const renamePrefix = "{% url 'file_editor:browser_root' %}".replace(/files\/$/, 'rename/');
+        const deletePrefix = "{% url 'file_editor:browser_root' %}".replace(/files\/$/, 'delete/');
+
+        function showRenameModal(path, currentName) {
+            document.getElementById('currentName').textContent = currentName;
+            document.getElementById('newName').value = '';
+            document.getElementById('renameForm').action = renamePrefix + path;
+            document.getElementById('renameModal').classList.remove('hidden');
+            document.getElementById('newName').focus();
+        }
+
+        function closeRenameModal() {
+            document.getElementById('renameModal').classList.add('hidden');
+        }
+
+        // Set up delete forms
+        document.querySelectorAll('tr[data-path]').forEach(row => {
+            const path = row.getAttribute('data-path');
+            const deleteForm = row.querySelector('.deleteForm');
+            if (deleteForm) {
+                deleteForm.action = deletePrefix + path;
+            }
+        });
+
+        // Close modal on escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeRenameModal();
+        });
+
+        // Close modal on background click
+        document.getElementById('renameModal')?.addEventListener('click', (e) => {
+            if (e.target === document.getElementById('renameModal')) closeRenameModal();
+        });
+    </script>
+</body>
+</html>
 {% endblock %}

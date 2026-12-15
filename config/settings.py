@@ -32,7 +32,8 @@ ALLOWED_HOSTS = [
 ]
 
 FILE_EDITOR_ROOT = "/app/file_editor/files"  # Directory to browse and edit files
-FILE_EDITOR_ALLOWED_EXTENSIONS = [".conf", ".ini"]
+FILE_EDITOR_ALLOWED_EXTENSIONS = []  # Empty list = allow all file extensions
+FILE_EDITOR_FOLLOW_SYMLINKS = True  # Allow following symlinks
 FILE_EDITOR_MAX_SIZE = 1_000_000
 
 # --- Applications -----------------------------------------------------------

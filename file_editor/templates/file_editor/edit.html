@@ -1,19 +1,207 @@
 {% extends "admin/base_site.html" %}
+{% load static %}
+
 {% block content %}
-<h1>Edit: {{ filename }}</h1>
-<form method="post" id="editor-form">
-  {% csrf_token %}
-  <textarea name="content" id="content" rows="30" style="width:100%;font-family:monospace;">{{ content }}</textarea>
-  <button type="submit">Save</button>
-  <a href="{% url 'file_editor:browser_root' %}">Cancel</a>
-</form>
-<div id="status"></div>
-<script>
-document.getElementById('editor-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const r = await fetch(window.location.href, {method: 'POST', body: new FormData(e.target),
-    headers: {'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value}});
-  document.getElementById('status').textContent = r.ok ? 'Saved ✔' : 'Error ✖';
-});
-</script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#8B5CF6',
+                        secondary: '#1F1F3D',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-black h-screen flex flex-col">
+    <div class="flex-1 flex flex-col max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Header Section -->
+        <div class="mb-6">
+            <div class="flex flex-col gap-4">
+                <!-- Title Row -->
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <h1 class="text-3xl sm:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600">Edit File</h1>
+                        <p class="text-sm text-purple-300 mt-1">📝 {{ filename }}</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="showRenameModal()" class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-medium rounded-lg transition duration-200 shadow-lg shadow-indigo-600/50">
+                            ♻️ Rename
+                        </button>
+                        <form method="POST" action="{% url 'file_editor:delete' rel_path %}" class="inline" onsubmit="return confirm('Are you sure you want to delete this file?');">
+                            {% csrf_token %}
+                            <button type="submit" class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-700 hover:to-rose-800 text-white font-medium rounded-lg transition duration-200 shadow-lg shadow-rose-600/50">
+                                🗑️ Delete
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Breadcrumb Navigation -->
+                <div class="flex items-center gap-2 flex-wrap bg-gradient-to-r from-gray-900/50 to-gray-800/50 p-4 rounded-lg border border-purple-900/50 hover:border-purple-700/50 transition duration-200">
+                    <a href="{% url 'file_editor:browser_root' %}" class="inline-flex items-center gap-2 text-cyan-400 hover:text-cyan-300 font-medium transition duration-200">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path>
+                        </svg>
+                        Root
+                    </a>
+                    
+                    {% for breadcrumb in breadcrumbs %}
+                        <span class="text-purple-400">/</span>
+                        <a href="{% url 'file_editor:browser' breadcrumb.path %}" class="text-cyan-400 hover:text-cyan-300 font-medium transition duration-200">
+                            {{ breadcrumb.name }}
+                        </a>
+                    {% endfor %}
+                    
+                    <span class="text-purple-400">/</span>
+                    <span class="text-cyan-200 font-medium">{{ filename }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Editor Container -->
+        <div class="flex-1 bg-gradient-to-br from-gray-900 to-gray-800 rounded-lg shadow-xl shadow-purple-900/50 overflow-hidden border border-purple-900 flex flex-col">
+            <form method="post" id="editor-form" class="flex flex-col h-full">
+                {% csrf_token %}
+                
+                <!-- Toolbar -->
+                <div class="bg-gradient-to-r from-purple-900/80 to-indigo-900/80 border-b border-purple-700 px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 flex-shrink-0">
+                    <div class="flex gap-2">
+                        <button type="submit" class="inline-flex items-center px-6 py-2 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white font-medium rounded-lg transition duration-200 shadow-lg shadow-green-600/50">
+                            💾 Save
+                        </button>
+                        <a href="{% url 'file_editor:browser_root' %}" class="inline-flex items-center px-6 py-2 bg-cyan-600 hover:bg-cyan-700 text-white font-medium rounded-lg transition duration-200 shadow-lg shadow-cyan-600/50">
+                            ← Back
+                        </a>
+                    </div>
+                    <div id="status" class="text-sm font-medium hidden text-cyan-300"></div>
+                </div>
+
+                <!-- Editor Textarea with Full Content Display -->
+                <div class="flex-1 overflow-hidden flex flex-col">
+                    <textarea name="content" id="content" 
+                        class="flex-1 w-full p-6 sm:p-8 font-mono text-base text-cyan-100 resize-none focus:outline-none border-0 leading-relaxed bg-gray-900"
+                        style="background-color: #0f0f1e; color: #cffafe; overflow-wrap: break-word; white-space: pre-wrap; overflow-y: auto; min-height: 300px;">{{ content }}</textarea>
+                </div>
+
+                <!-- Status Bar -->
+                <div class="bg-gradient-to-r from-purple-900/50 to-indigo-900/50 border-t border-purple-700 px-4 sm:px-6 py-3 text-xs text-cyan-300 font-medium flex-shrink-0">
+                    <span id="charCount">{{ content|length }} characters</span>
+                    <span class="mx-2">•</span>
+                    <span id="lineCount">1 line</span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Rename Modal -->
+    <div id="renameModal" class="hidden fixed inset-0 bg-black bg-opacity-80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-gradient-to-br from-gray-900 to-gray-800 rounded-lg shadow-2xl shadow-purple-900/80 p-6 w-full max-w-md border border-purple-900">
+            <h3 class="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 mb-4">Rename File</h3>
+            <form id="renameForm" method="POST" action="{% url 'file_editor:rename' rel_path %}" class="space-y-4">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-sm font-medium text-purple-300 mb-2">Current Name</label>
+                    <div class="px-4 py-2 bg-gray-800 border border-purple-700 text-cyan-200 rounded-lg font-medium">{{ filename }}</div>
+                </div>
+                <div>
+                    <label for="newName" class="block text-sm font-medium text-purple-300 mb-2">New Name</label>
+                    <input type="text" id="newName" name="new_name" value="{{ filename }}" required
+                        class="w-full px-4 py-2 border border-purple-700 bg-gray-800 text-white placeholder-gray-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                </div>
+                <div class="flex gap-3 justify-end">
+                    <button type="button" onclick="closeRenameModal()" class="px-4 py-2 text-cyan-300 bg-gray-800 hover:bg-gray-700 border border-cyan-700 font-medium rounded-lg transition duration-200">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-medium rounded-lg transition duration-200 shadow-lg shadow-purple-600/50">
+                        Rename
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Auto-save handler
+        const form = document.getElementById('editor-form');
+        const statusEl = document.getElementById('status');
+        const content = document.getElementById('content');
+
+        // Update line and character count
+        function updateCounts() {
+            const text = content.value;
+            document.getElementById('charCount').textContent = text.length + ' characters';
+            document.getElementById('lineCount').textContent = text.split('\n').length + ' line' + (text.split('\n').length !== 1 ? 's' : '');
+        }
+
+        // Initial count
+        updateCounts();
+
+        // Update on input
+        content.addEventListener('input', updateCounts);
+
+        // Form submission with AJAX
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            statusEl.classList.remove('hidden');
+            statusEl.textContent = '⏳ Saving...';
+            statusEl.className = 'text-sm font-medium text-gray-400 hidden';
+
+            const r = await fetch(window.location.href, {
+                method: 'POST',
+                body: new FormData(e.target),
+                headers: {'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value}
+            });
+            
+            if (r.ok) {
+                statusEl.textContent = '✅ Saved successfully!';
+                statusEl.className = 'text-sm font-medium text-lime-400 hidden';
+            } else {
+                statusEl.textContent = '❌ Save failed!';
+                statusEl.className = 'text-sm font-medium text-orange-400 hidden';
+            }
+            
+            statusEl.classList.remove('hidden');
+            setTimeout(() => { statusEl.classList.add('hidden'); }, 3000);
+        });
+
+        // Rename Modal Functions
+        function showRenameModal() {
+            document.getElementById('renameModal').classList.remove('hidden');
+            document.getElementById('newName').focus();
+            document.getElementById('newName').select();
+        }
+
+        function closeRenameModal() {
+            document.getElementById('renameModal').classList.add('hidden');
+        }
+
+        // Close modal on escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeRenameModal();
+        });
+
+        // Close modal on background click
+        document.getElementById('renameModal')?.addEventListener('click', (e) => {
+            if (e.target === document.getElementById('renameModal')) closeRenameModal();
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+                e.preventDefault();
+                form.dispatchEvent(new Event('submit'));
+            }
+        });
+    </script>
+</body>
+</html>
 {% endblock %}
