@@ -1,13 +1,13 @@
-{% extends "admin/base_site.html" %}
-{% load static %}
-
-{% block content %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; width: 100%; }
+    </style>
     <script>
         tailwind.config = {
             theme: {
@@ -20,6 +20,7 @@
             }
         }
     </script>
+    <title>Edit File - {{ filename }}</title>
 </head>
 <body class="bg-black h-screen flex flex-col">
     <div class="flex-1 flex flex-col max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6">
@@ -82,7 +83,6 @@
                             ← Back
                         </a>
                     </div>
-                    <div id="status" class="text-sm font-medium hidden text-cyan-300"></div>
                 </div>
 
                 <!-- Editor Textarea with Full Content Display -->
@@ -129,17 +129,40 @@
         </div>
     </div>
 
+    <!-- Save Notification Toast -->
+    <div id="saveToast" class="fixed bottom-6 right-6 hidden z-50">
+        <div class="bg-gradient-to-r from-green-600 to-green-700 text-white px-6 py-4 rounded-lg shadow-2xl shadow-green-600/50 flex items-center gap-3 border border-green-500/50">
+            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+            </svg>
+            <div class="flex flex-col gap-1">
+                <span class="font-bold text-sm">✅ File Saved Successfully!</span>
+                <span class="text-xs opacity-90">Changes have been saved to disk</span>
+            </div>
+        </div>
+    </div>
+
     <script>
         // Auto-save handler
         const form = document.getElementById('editor-form');
-        const statusEl = document.getElementById('status');
         const content = document.getElementById('content');
+        const saveToast = document.getElementById('saveToast');
 
         // Update line and character count
         function updateCounts() {
             const text = content.value;
             document.getElementById('charCount').textContent = text.length + ' characters';
             document.getElementById('lineCount').textContent = text.split('\n').length + ' line' + (text.split('\n').length !== 1 ? 's' : '');
+        }
+
+        // Show save notification
+        function showSaveNotification() {
+            saveToast.classList.remove('hidden');
+            
+            // Auto-hide after 2 seconds
+            setTimeout(() => {
+                saveToast.classList.add('hidden');
+            }, 2000);
         }
 
         // Initial count
@@ -151,26 +174,28 @@
         // Form submission with AJAX
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            statusEl.classList.remove('hidden');
-            statusEl.textContent = '⏳ Saving...';
-            statusEl.className = 'text-sm font-medium text-gray-400 hidden';
 
-            const r = await fetch(window.location.href, {
-                method: 'POST',
-                body: new FormData(e.target),
-                headers: {'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value}
-            });
-            
-            if (r.ok) {
-                statusEl.textContent = '✅ Saved successfully!';
-                statusEl.className = 'text-sm font-medium text-lime-400 hidden';
-            } else {
-                statusEl.textContent = '❌ Save failed!';
-                statusEl.className = 'text-sm font-medium text-orange-400 hidden';
+            try {
+                const r = await fetch(window.location.href, {
+                    method: 'POST',
+                    body: new FormData(e.target),
+                    headers: {'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value}
+                });
+                
+                if (r.ok) {
+                    // Show notification
+                    showSaveNotification();
+                    
+                    // Reload page after 2 seconds
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 2000);
+                } else {
+                    alert('❌ Save failed! Please try again.');
+                }
+            } catch (error) {
+                alert('❌ Save failed: ' + error.message);
             }
-            
-            statusEl.classList.remove('hidden');
-            setTimeout(() => { statusEl.classList.add('hidden'); }, 3000);
         });
 
         // Rename Modal Functions
@@ -204,4 +229,3 @@
     </script>
 </body>
 </html>
-{% endblock %}
